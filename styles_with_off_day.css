@@ -546,6 +546,23 @@ body {
     font-weight: 500;
 }
 
+.maintenance-label {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 1px 5px;
+    background: #5d4037;
+    color: #ffffff;
+    border-radius: 3px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.calendar-day.off-day .maintenance-label {
+    background: #ffcc80;
+    color: #4e342e;
+}
+
 /* 월별 요약 */
 .monthly-summary {
     background: white;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bus-driver-app-v2';
+const CACHE_NAME = 'bus-driver-app-v3';
 const urlsToCache = [
   './',
   './index.html',

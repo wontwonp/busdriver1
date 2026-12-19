@@ -377,14 +377,19 @@ class BusDriverApp {
         if (record) {
             if (record.status === 'work') {
                 dayElement.classList.add('work-day');
-                // 편도수에 따라 다른 클래스 추가
+                // 편도수에 따라 다른 클래스와 배경색 적용
                 const trips = record.trips || 0;
                 if (trips > 0) {
                     dayElement.classList.add(`work-day-trips-${trips}`);
                     dayElement.setAttribute('data-trips', trips);
+                    this.applyTripColors(dayElement, trips);
                 }
             } else if (record.status === 'off') {
                 dayElement.classList.add('off-day');
+            }
+
+            if (record.isMaintenance) {
+                dayElement.classList.add('maintenance-day');
             }
         }
 
@@ -417,6 +422,10 @@ class BusDriverApp {
                 if (record.memo) {
                     dayInfo.innerHTML += '<br><i class="fas fa-sticky-note"></i>' + record.memo;
                 }
+            }
+
+            if (record.isMaintenance) {
+                dayInfo.innerHTML += (dayInfo.innerHTML ? '<br>' : '') + '<span class="maintenance-label">정비</span>';
             }
             
             dayElement.appendChild(dayInfo);
@@ -468,14 +477,17 @@ class BusDriverApp {
             // 기존 기록이 있는 경우
             document.querySelector('input[name="workStatus"][value="' + record.status + '"]').checked = true;
             this.toggleWorkFields(record.status);
+            document.getElementById('isMaintenance').checked = !!record.isMaintenance;
             
             if (record.status === 'work') {
                 document.getElementById('trips').value = record.trips || '';
                 document.getElementById('individualTripRate').value = record.individualTripRate ? record.individualTripRate.toLocaleString() : '';
                 document.getElementById('isSubstituteHoliday').checked = !!record.isSubstituteHoliday;
                 document.getElementById('memo').value = record.memo || '';
+                document.getElementById('memoOff').value = '';
             } else if (record.status === 'off') {
-                document.getElementById('memo').value = record.memo || '';
+                document.getElementById('memoOff').value = record.memo || '';
+                document.getElementById('memo').value = '';
             }
         } else {
             // 새 기록인 경우
@@ -533,12 +545,50 @@ class BusDriverApp {
         }
     }
 
+    // 편도수마다 다른 배경색
+    getTripColors(trips) {
+        const palette = [
+            { bg: '#bbdefb', border: '#1565c0', text: '#0d47a1' },
+            { bg: '#b2dfdb', border: '#00695c', text: '#004d40' },
+            { bg: '#c8e6c9', border: '#2e7d32', text: '#1b5e20' },
+            { bg: '#fff59d', border: '#f9a825', text: '#f57f17' },
+            { bg: '#ffe0b2', border: '#ef6c00', text: '#e65100' },
+            { bg: '#ffccbc', border: '#d84315', text: '#bf360c' },
+            { bg: '#f8bbd0', border: '#c2185b', text: '#880e4f' },
+            { bg: '#e1bee7', border: '#7b1fa2', text: '#4a148c' },
+            { bg: '#d1c4e9', border: '#512da8', text: '#311b92' },
+            { bg: '#c5cae9', border: '#283593', text: '#1a237e' },
+            { bg: '#dcedc8', border: '#558b2f', text: '#33691e' },
+            { bg: '#ffecb3', border: '#ff8f00', text: '#e65100' }
+        ];
+
+        if (trips >= 1 && trips <= palette.length) {
+            return palette[trips - 1];
+        }
+
+        const hue = (trips * 37) % 360;
+        return {
+            bg: 'hsl(' + hue + ', 70%, 85%)',
+            border: 'hsl(' + hue + ', 65%, 38%)',
+            text: 'hsl(' + hue + ', 70%, 22%)'
+        };
+    }
+
+    applyTripColors(dayElement, trips) {
+        const colors = this.getTripColors(trips);
+        dayElement.style.setProperty('background', colors.bg, 'important');
+        dayElement.style.setProperty('border-left', '4px solid ' + colors.border, 'important');
+        dayElement.style.setProperty('color', colors.text, 'important');
+    }
+
     // 폼 초기화
     clearForm() {
         document.getElementById('trips').value = '';
         document.getElementById('individualTripRate').value = '';
         document.getElementById('isSubstituteHoliday').checked = false;
+        document.getElementById('isMaintenance').checked = false;
         document.getElementById('memo').value = '';
+        document.getElementById('memoOff').value = '';
     }
 
     // 기록 저장
@@ -548,14 +598,16 @@ class BusDriverApp {
         const status = document.querySelector('input[name="workStatus"]:checked').value;
         const dateKey = this.getDateKey(this.selectedDate);
         const holiday = this.isHoliday(this.selectedDate);
+        const isMaintenance = document.getElementById('isMaintenance').checked;
         
         let record = {
             status: status,
-            date: this.selectedDate.toISOString()
+            date: this.selectedDate.toISOString(),
+            isMaintenance: isMaintenance
         };
 
         if (status === 'work') {
-            record.trips = parseInt(document.getElementById('trips').value) || 0;
+            record.trips = this.parseFormattedNumber(document.getElementById('trips').value);
             record.memo = document.getElementById('memo').value;
             
             const dayOfWeek = this.selectedDate.getDay(); // 0=일요일, 6=토요일
@@ -581,7 +633,7 @@ class BusDriverApp {
                 }
             }
         } else if (status === 'off') {
-            record.memo = document.getElementById('memo').value;
+            record.memo = document.getElementById('memoOff').value;
         }
 
         this.records[dateKey] = record;
