@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="운행기록">
     <link rel="apple-touch-icon" href="icon-180.png">
-    <link rel="stylesheet" href="styles_with_off_day.css">
+    <link rel="stylesheet" href="styles_with_off_day.css?v=4">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         .holiday-notice {
@@ -230,19 +230,29 @@
         </div>
     </div>
 
-    <script src="script_holiday_auto.js"></script>
+    <script src="script_holiday_auto.js?v=4"></script>
     
     <!-- 서비스 워커 등록 -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('./sw.js')
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
                     .then(function(registration) {
+                        registration.update();
                         console.log('ServiceWorker registration successful');
                     })
                     .catch(function(err) {
                         console.log('ServiceWorker registration failed');
                     });
+            });
+
+            var refreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', function() {
+                if (refreshing) {
+                    return;
+                }
+                refreshing = true;
+                window.location.reload();
             });
         }
     </script>
